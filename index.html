@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="An interactive 5-day travel itinerary for Oslo, Norway — maps, timeline, and curated dining guide.">
+  <title>Oslo: A 5-Day Journey</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            fjord: {
+              deep: '#1e3a5f',
+              mid: '#2c5282',
+              light: '#4a7ab5',
+            },
+            slate: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              400: '#94a3b8',
+              600: '#475569',
+              800: '#1e293b',
+            }
+          },
+          fontFamily: {
+            sans: ['DM Sans', 'system-ui', 'sans-serif'],
+            display: ['Playfair Display', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- ═══════════════════ HERO ═══════════════════ -->
+  <header class="hero-gradient relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10">
+      <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#grid)"/>
+      </svg>
+    </div>
+
+    <div class="relative max-w-6xl mx-auto px-5 py-16 sm:py-24 lg:py-28">
+      <div class="max-w-2xl">
+        <p class="text-fjord-light/90 text-sm font-medium tracking-widest uppercase mb-4 flex items-center gap-2">
+          <i data-lucide="map-pin" class="w-4 h-4"></i>
+          Norway · Scandinavia
+        </p>
+        <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight">
+          Oslo: A 5-Day Journey
+        </h1>
+        <p class="text-white/75 text-lg mt-4 leading-relaxed max-w-lg">
+          Nordic minimalism, fjord views, and forest trails — an curated itinerary from arrival to departure.
+        </p>
+
+        <!-- Transit summary -->
+        <div class="mt-8 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+          <div class="flex items-center gap-3 text-white/90 text-sm">
+            <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="plane-landing" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="text-white/50 text-xs block">Arriving from</span>
+              <strong>Copenhagen</strong>
+            </div>
+          </div>
+
+          <div class="hidden sm:flex items-center text-white/30">
+            <div class="w-16 h-px bg-white/30"></div>
+            <i data-lucide="chevron-right" class="w-4 h-4 mx-1"></i>
+            <span class="text-white/60 text-xs font-medium px-2">Days 1–5 in Oslo</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 mx-1"></i>
+            <div class="w-16 h-px bg-white/30"></div>
+          </div>
+
+          <div class="flex items-center gap-3 text-white/90 text-sm">
+            <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="train-front" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="text-white/50 text-xs block">Departing to</span>
+              <strong>Stockholm</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="mt-10 flex flex-wrap gap-6 sm:gap-10">
+          <div>
+            <span id="stat-days" class="font-display text-3xl font-bold text-white">5</span>
+            <p class="text-white/50 text-xs mt-0.5 uppercase tracking-wider">Days</p>
+          </div>
+          <div>
+            <span id="stat-stops" class="font-display text-3xl font-bold text-white">—</span>
+            <p class="text-white/50 text-xs mt-0.5 uppercase tracking-wider">Stops</p>
+          </div>
+          <div>
+            <span id="stat-restaurants" class="font-display text-3xl font-bold text-white">—</span>
+            <p class="text-white/50 text-xs mt-0.5 uppercase tracking-wider">Restaurants</p>
+          </div>
+        </div>
+
+        <button
+          id="explore-btn"
+          class="mt-10 inline-flex items-center gap-2 bg-white text-fjord-deep px-6 py-3 rounded-full font-semibold text-sm hover:bg-white/90 transition-colors shadow-lg shadow-black/10"
+        >
+          Explore Itinerary
+          <i data-lucide="arrow-down" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Wave divider -->
+    <div class="relative -mb-px">
+      <svg viewBox="0 0 1440 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full block">
+        <path d="M0 48V24C240 0 480 0 720 24C960 48 1200 48 1440 24V48H0Z" fill="#f8fafc"/>
+      </svg>
+    </div>
+  </header>
+
+  <!-- ═══════════════════ ITINERARY ═══════════════════ -->
+  <main id="itinerary-section" class="max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-16">
+
+    <!-- Day tabs -->
+    <nav id="day-tabs" class="flex gap-2 overflow-x-auto pb-2 mb-8 scrollbar-hide" role="tablist" aria-label="Day navigation">
+      <!-- Rendered by JS -->
+    </nav>
+
+    <!-- Split layout: Map + Timeline -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 lg:min-h-[640px]">
+
+      <!-- Map panel -->
+      <section class="order-1 lg:order-1" aria-label="Interactive map">
+        <div class="sticky top-4">
+          <div class="rounded-2xl overflow-hidden shadow-lg border border-slate-200/80 bg-white">
+            <div class="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-2 text-sm text-slate-600">
+                <i data-lucide="map" class="w-4 h-4 text-fjord-mid"></i>
+                <span>Interactive Map</span>
+              </div>
+              <span class="text-xs text-slate-400">Click a stop to focus</span>
+            </div>
+            <div id="map" class="w-full"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Timeline panel -->
+      <section class="order-2 lg:order-2" aria-label="Day timeline">
+        <div class="bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden flex flex-col lg:max-h-[640px]">
+          <!-- Day header -->
+          <div class="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
+            <div class="flex items-center gap-3">
+              <span id="day-number" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-fjord-deep text-white text-sm font-bold">Day 1</span>
+              <div>
+                <h2 id="day-title" class="font-display text-xl font-semibold text-slate-800">Arrival & City Center</h2>
+                <p id="day-theme" class="text-sm text-slate-400">Grünerløkka & Karl Johans gate</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scrollable timeline -->
+          <div id="timeline" class="timeline-scroll flex-1 overflow-y-auto px-6 py-5" role="list">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ═══════════════════ FOOTER ═══════════════════ -->
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-6xl mx-auto px-5 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
+      <p>Oslo Travel Itinerary · 5 Days · Nordic Explorer</p>
+      <p class="flex items-center gap-1.5">
+        <i data-lucide="heart" class="w-3.5 h-3.5 text-red-300"></i>
+        Built for GitHub Pages
+      </p>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════ DINING OVERLAY ═══════════════════ -->
+  <div id="dining-backdrop" class="dining-backdrop fixed inset-0 bg-black/30 z-40 backdrop-blur-sm"></div>
+
+  <aside
+    id="dining-panel"
+    class="dining-panel fixed top-0 right-0 h-full w-full sm:w-[420px] bg-slate-50 z-50 shadow-2xl flex flex-col"
+    aria-label="Food and dining guide"
+    role="dialog"
+  >
+    <div class="px-6 py-5 bg-white border-b border-slate-200 flex items-center justify-between">
+      <div>
+        <h3 class="font-display text-xl font-semibold text-slate-800">Food & Dining</h3>
+        <p class="text-sm text-slate-400 mt-0.5">Curated culinary picks across Oslo</p>
+      </div>
+      <button
+        id="dining-close"
+        class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+        aria-label="Close dining panel"
+      >
+        <i data-lucide="x" class="w-5 h-5 text-slate-600"></i>
+      </button>
+    </div>
+
+    <div id="dining-list" class="flex-1 overflow-y-auto px-5 py-5">
+      <!-- Rendered by JS -->
+    </div>
+
+    <div class="px-5 py-4 bg-white border-t border-slate-200 text-xs text-slate-400 text-center">
+      Tap any restaurant to view on the map
+    </div>
+  </aside>
+
+  <!-- App logic -->
+  <script src="./js/app.js"></script>
+</body>
+</html>
